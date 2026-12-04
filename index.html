@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#080f0d">
+<title>VELORA</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:#080f0d;color:#fff;
+font-family:-apple-system,BlinkMacSystemFont,Arial;
+}
+main{max-width:480px;margin:auto;padding:24px 20px 110px}
+header{display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:25px;letter-spacing:5px;font-weight:700}
+.logo b{color:#10b981;font-size:34px}
+small,p{color:#91a99e}
+.panel{
+background:#11221b;border:1px solid #244036;
+border-radius:24px;padding:22px;margin:22px 0;
+}
+.balance{font-size:42px;font-weight:700;margin:12px 0 24px}
+.actions{display:flex;gap:8px}
+button{
+border:0;border-radius:14px;padding:14px;
+background:#10b981;color:#03251a;
+font-size:14px;font-weight:600;cursor:pointer;
+}
+.actions button{flex:1}
+.bankcard{
+aspect-ratio:1.586;
+background:radial-gradient(ellipse at bottom right,#087e59,transparent 65%),linear-gradient(135deg,#193a2c,#050b08);
+border:1px solid #36785b;border-radius:22px;
+padding:24px;display:flex;flex-direction:column;
+justify-content:space-between;
+box-shadow:0 12px 35px #0005;
+}
+.chip{width:42px;height:32px;background:linear-gradient(135deg,#eee,#89948d);border-radius:7px}
+.number{letter-spacing:4px;font-size:20px}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tx{padding:16px 0;border-bottom:1px solid #20352b}
+nav{
+position:fixed;bottom:0;left:0;right:0;
+background:#0d1914;border-top:1px solid #244036;
+display:flex;justify-content:center;
+padding:10px 4px calc(10px + env(safe-area-inset-bottom));
+}
+nav button{background:transparent;color:#91a99e;flex:1;max-width:100px;padding:8px 2px;font-size:11px}
+nav span{display:block;font-size:23px;margin-bottom:5px}
+input,select{
+width:100%;padding:15px;margin:10px 0;
+border-radius:12px;background:#172b24;
+border:1px solid #345447;color:white;font-size:16px;
+}
+.full{width:100%;margin-top:12px}
+.demo{color:#10b981;font-size:11px;border:1px solid #345447;padding:6px;border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo"><b>V</b> VELORA</div>
+<div class="demo">DEMO</div>
+</header>
+<section id="screen"></section>
+</main>
+<nav>
+<button onclick="home()"><span>⌂</span>Главная</button>
+<button onclick="cards()"><span>▤</span>Карты</button>
+<button onclick="transfer()"><span>↗</span>Переводы</button>
+<button onclick="exchange()"><span>⇄</span>Обмен</button>
+<button onclick="profile()"><span>◎</span>Профиль</button>
+</nav>
+<script>
+let defaults={
+balance:245080,usd:0,gbp:0,frozen:false,
+history:[
+["Пополнение",250000],
+["Spotify",-1099],
+["Кофейня",-450],
+["Продукты",-3371]
+]};
+let state;
+try{
+state=JSON.parse(localStorage.getItem("velora"))||defaults;
+}catch(e){state=defaults}
+const screen=document.getElementById("screen");
+const money=n=>(n/100).toFixed(2);
+function save(){
+localStorage.setItem("velora",JSON.stringify(state));
+}
+function card(){
+return `<div class="bankcard">
+<div class="line"><strong>V E L O R A</strong><span>)))</span></div>
+<div class="chip"></div>
+<div class="number">•••• •••• 4829</div>
+<div class="line"><small>${state.frozen?"FROZEN":"VIRTUAL · DEMO"}</small><b>DEBIT</b></div>
+</div>`;
+}
+function history(){
+return state.history.slice(0,8).map(t=>
+`<div class="line tx"><span>${t[0]}</span>
+<b style="color:${t[1]>0?"#10b981":"white"}">
+${t[1]>0?"+":"−"}€${money(Math.abs(t[1]))}
+</b></div>`).join("");
+}
+function home(){
+screen.innerHTML=`
+<p>Добро пожаловать в VELORA</p>
+<div class="panel">
+<small>Доступный баланс · EUR</small>
+<div class="balance">€${money(state.balance)}</div>
+<div class="actions">
+<button onclick="topup()">+ Пополнить</button>
+<button onclick="transfer()">↗ Отправить</button>
+</div></div>
+${card()}
+<h3>Последние операции</h3>${history()}`;
+}
+function topup(){
+state.balance+=10000;
+state.history.unshift(["Демопополнение",10000]);
+save();home();
+}
+function cards(){
+screen.innerHTML=`<h2>Мои карты</h2>${card()}
+<div class="panel">
+<p>Статус: ${state.frozen?"Заморожена":"Активна"}</p>
+<button class="full" onclick="freeze()">
+${state.frozen?"Разморозить":"Заморозить"} карту
+</button></div>`;
+}
+function freeze(){
+state.frozen=!state.frozen;save();cards();
+}
+function transfer(){
+screen.innerHTML=`<h2>Переводы</h2>
+<div class="panel">
+<p>Доступно €${money(state.balance)}</p>
+<input id="recipient" placeholder="Получатель">
+<input id="amount" type="number" min="0.01" step="0.01" placeholder="Сумма EUR">
+<button class="full" onclick="send()">Отправить</button>
+<p id="message"></p></div>`;
+}
+function amount(){
+return Math.round(Number(document.getElementById("amount").value)*100);
+}
+function send(){
+let n=amount();
+let r=document.getElementById("recipient").value.trim();
+if(!r||!Number.isFinite(n)||n<=0||n>state.balance){
+document.getElementById("message").textContent="Проверьте получателя и сумму";
+return;
+}
+state.balance-=n;
+state.history.unshift(["Демоперевод",-n]);
+save();transfer();
+document.getElementById("message").textContent="Демоперевод выполнен ✓";
+}
+function exchange(){
+screen.innerHTML=`<h2>Обмен валют</h2>
+<div class="panel">
+<p>Отдаёте EUR</p>
+<input id="amount" type="number" value="100" min="0.01" step="0.01">
+<select id="currency">
+<option value="usd">USD</option>
+<option value="gbp">GBP</option>
+</select>
+<small>Демонстрационные курсы: USD 1.08 / GBP 0.85</small>
+<button class="full" onclick="convert()">Обменять</button>
+<p id="message"></p></div>
+<div class="panel">
+<p>EUR: €${money(state.balance)}</p>
+<p>USD: $${money(state.usd)}</p>
+<p>GBP: £${money(state.gbp)}</p>
+</div>`;
+}
+function convert(){
+let n=amount();
+let c=document.getElementById("currency").value;
+if(!Number.isFinite(n)||n<=0||n>state.balance){
+document.getElementById("message").textContent="Некорректная сумма";
+return;
+}
+state.balance-=n;
+state[c]+=Math.round(n*(c==="usd"?1.08:0.85));
+state.history.unshift(["Обмен в "+c.toUpperCase(),-n]);
+save();exchange();
+document.getElementById("message").textContent="Обмен выполнен ✓";
+}
+function profile(){
+screen.innerHTML=`<h2>Мой профиль</h2>
+<div class="panel">
+<h2>Клиент VELORA</h2>
+<p>Тариф Standard</p>
+<p>Демонстрационный аккаунт</p>
+</div>
+<div class="panel">
+<h3>VELORA Premium</h3>
+<h2>€9.99 / месяц</h2>
+<small>Будущий премиальный тариф</small>
+</div>
+<button onclick="reset()">Сбросить демоданные</button>
+<p>Your money. Your freedom.</p>`;
+}
+function reset(){
+if(confirm("Сбросить демонстрационные данные?")){
+localStorage.removeItem("velora");
+location.reload();
+}}
+home();
+</script>
+</body>
+</html>
